@@ -40,3 +40,16 @@
       Storage=persistent
       MaxRetentionSec={{ eduwisp_rp_log_retention_days }}day
   notify: Riavvia journald
+
+- name: Reti gestite da systemd-networkd
+  ansible.builtin.find:
+    paths: /etc/systemd/network
+    patterns: "*.network"
+  register: eduwisp_rp_networkd
+
+- name: Con ifupdown niente attesa di systemd-networkd (ritarda l'avvio di due minuti)
+  ansible.builtin.systemd_service:
+    name: systemd-networkd-wait-online.service
+    enabled: false
+    masked: true
+  when: eduwisp_rp_networkd.matched == 0
