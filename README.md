@@ -6,9 +6,9 @@
 
 Ruolo Ansible per un container o una VM con **Debian 13** che pubblica più server EduWISP (scuola, famiglia) dietro **un solo indirizzo IP pubblico** (ADR-0030).
 
-> 🧪 **Stato: prototipo.** Provato in container; non ancora in funzione su un server vero.
+> 🧪 **Stato: prototipo.** In funzione davanti alla demo e al server famiglia di prova (**solo dati fittizi**), in un container Proxmox non privilegiato. Non è pronto per la produzione.
 
-🇬🇧 *Ansible role for a Debian 13 container or VM publishing several EduWISP servers behind one public IP address. TLS passthrough by server name (SNI): the proxy never decrypts traffic and keeps no access log. **Status: prototype**, tested in containers only.*
+🇬🇧 *Ansible role for a Debian 13 container or VM publishing several EduWISP servers behind one public IP address. TLS passthrough by server name (SNI): the proxy never decrypts traffic and keeps no access log. **Status: prototype**, running in front of the demo and the test family server (**fictitious data only**). Not production-ready.*
 
 ## Cosa fa / What it does
 
