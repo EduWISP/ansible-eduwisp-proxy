@@ -1,0 +1,53 @@
+# publiccode.yml — metadati per il catalogo Developers Italia / metadata for the Developers Italia catalogue
+publiccodeYmlVersion: "0"
+
+name: ansible-eduwisp-proxy
+url: "https://github.com/EduWISP/ansible-eduwisp-proxy"
+landingURL: "https://eduwisp.org/docs/decisioni/0030-reverse-proxy/"
+platforms:
+  - linux
+
+categories:
+  - it-management
+
+developmentStatus: concept
+softwareType: "configurationFiles"
+
+intendedAudience:
+  scope:
+    - education
+  countries:
+    - IT
+
+description:
+  it:
+    shortDescription: "EduWISP — Reverse proxy"
+    longDescription: "Ruolo Ansible per il reverse proxy dei server EduWISP su Debian stable: TLS passante, nessun registro degli accessi, hardening e monitoraggio. Fa parte di EduWISP, piattaforma open source e gratuita per la gestione dei dispositivi digitali di proprietà delle scuole, con MDM, gestione scolastica, Family Control e prevenzione del cyberbullismo. Il progetto è in fase di progettazione e rispetta come vincolo bloccante il GDPR e la normativa italiana su privacy e minori. Documentazione: https://eduwisp.org/docs/"
+    documentation: "https://eduwisp.org/docs/"
+    features:
+      - "Più server dietro un solo IP pubblico, con TLS passante"
+  en:
+    shortDescription: "EduWISP — Reverse proxy"
+    longDescription: "Ansible role for the reverse proxy of EduWISP servers on Debian stable: TLS passthrough, no access log, hardening and monitoring. Part of EduWISP, a free and open-source platform to manage school-owned digital devices, with MDM, school management, family control and cyberbullying prevention. The project is in the design phase and treats GDPR and Italian law on privacy and minors as a blocking constraint. Documentation: https://eduwisp.org/docs/en/"
+    documentation: "https://eduwisp.org/docs/en/"
+    features:
+      - "Several servers behind one public IP, TLS passthrough"
+
+legal:
+  license: AGPL-3.0-or-later
+  mainCopyrightOwner: Michele Salerno
+
+organisation:
+  name: EduWISP
+  uri: "https://github.com/EduWISP"
+
+maintenance:
+  type: community
+  contacts:
+    - name: Michele Salerno
+
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - it
+    - en

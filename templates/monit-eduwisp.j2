@@ -1,0 +1,27 @@
+# {{ ansible_managed }}
+set daemon 60
+set mailserver {{ eduwisp_rp_smtp_host }} port {{ eduwisp_rp_smtp_port }}
+    username "{{ eduwisp_rp_smtp_user }}" password "{{ eduwisp_rp_smtp_password }}"
+    using tls
+set mail-format {
+  from: {{ eduwisp_rp_smtp_from }}
+  subject: [EduWISP proxy {{ ansible_fqdn }}] $SERVICE: $EVENT
+  message: $DATE — $SERVICE: $DESCRIPTION
+}
+set alert {{ eduwisp_rp_alert_email }} not on { instance, action }
+set httpd unixsocket /run/monit.sock uid root gid root permission 0600
+    allow localhost
+
+{% for servizio in ['ssh', 'nginx', 'nftables', 'fail2ban'] %}
+check program servizio-{{ servizio }} with path "/usr/bin/systemctl is-active --quiet {{ servizio }}"
+    if status != 0 for 2 cycles then alert
+{% endfor %}
+
+check filesystem disco with path /
+    if space usage > 80% then alert
+    if inode usage > 80% then alert
+
+{% for s in eduwisp_rp_sites %}
+check host server-{{ s.name }} with address {{ s.address }}
+    if failed port {{ s.port | default(8443) }} type tcp for 3 cycles then alert
+{% endfor %}

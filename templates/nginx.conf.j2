@@ -1,0 +1,65 @@
+# {{ ansible_managed }}
+# Il proxy legge solo il nome del sito (SNI): TLS finisce sul server di destinazione (ADR-0030).
+# Nessun registro degli accessi: indirizzi IP e orari direbbero dove sono i figli (ADR-0024).
+user www-data;
+worker_processes auto;
+worker_rlimit_nofile 16384;
+pid /run/nginx.pid;
+error_log /var/log/nginx/error.log crit;
+include /etc/nginx/modules-enabled/*.conf;
+
+events {
+    worker_connections 4096;
+}
+
+stream {
+    access_log off;
+
+    map $ssl_preread_server_name $eduwisp_sito {
+{% for s in eduwisp_rp_sites %}
+{% for d in s.domains %}
+        {{ d }} {{ s.name }};
+{% endfor %}
+{% endfor %}
+        # Nome sconosciuto o assente: la connessione si chiude.
+        default "";
+    }
+
+{% for s in eduwisp_rp_sites %}
+    upstream {{ s.name }} {
+        server {{ s.address }}:{{ s.port | default(8443) }};
+    }
+{% endfor %}
+
+    limit_conn_zone $binary_remote_addr zone=per_ip:10m;
+
+    server {
+        listen 443;
+        listen [::]:443;
+        ssl_preread on;
+        preread_timeout 10s;
+        limit_conn per_ip {{ eduwisp_rp_conn_per_ip }};
+        # Indirizzo vero di chi si collega: serve ai limiti del server di destinazione.
+        proxy_protocol on;
+        proxy_connect_timeout {{ eduwisp_rp_connect_timeout }};
+        proxy_timeout {{ eduwisp_rp_timeout }};
+        proxy_pass $eduwisp_sito;
+    }
+}
+
+http {
+    access_log off;
+    server_tokens off;
+
+    server {
+        listen 80 default_server;
+        listen [::]:80 default_server;
+        return 444;
+    }
+    server {
+        listen 80;
+        listen [::]:80;
+        server_name {{ eduwisp_rp_sites | map(attribute='domains') | flatten | join(' ') }};
+        return 301 https://$host$request_uri;
+    }
+}

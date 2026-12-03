@@ -1,0 +1,11 @@
+# Esempio: copialo FUORI dal repository e adattalo. Mai pubblicare il tuo inventario.
+all:
+  hosts:
+    proxy.example.org:
+      ansible_host: 192.0.2.20
+      ansible_user: root
+  vars:
+    eduwisp_rp_admin_networks: [192.0.2.0/24]
+    eduwisp_rp_sites:
+      - { name: scuola, address: 192.0.2.19, port: 8443, domains: [demo.example.org] }
+      - { name: famiglia, address: 192.0.2.21, port: 8443, domains: [famiglia.example.org] }

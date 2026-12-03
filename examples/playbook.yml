@@ -1,0 +1,5 @@
+---
+- name: Reverse proxy EduWISP
+  hosts: all
+  roles:
+    - role: ansible-eduwisp-proxy

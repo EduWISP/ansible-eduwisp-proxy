@@ -1,0 +1,42 @@
+---
+- name: Pacchetti
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+    name: [nginx, libnginx-mod-stream, nftables, fail2ban, python3-systemd, unattended-upgrades, needrestart, openssh-server]
+    state: present
+
+- name: Aggiornamenti di sicurezza automatici
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Parametri di rete
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-eduwisp-proxy.conf
+    sysctl_set: true
+    reload: false
+  loop: "{{ eduwisp_rp_sysctl | dict2items }}"
+
+- name: Cartella di configurazione di journald
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Conservazione dei log (ADR-0016)
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/50-eduwisp.conf
+    mode: "0644"
+    content: |
+      # Gestito da Ansible (ansible-eduwisp-proxy)
+      [Journal]
+      Storage=persistent
+      MaxRetentionSec={{ eduwisp_rp_log_retention_days }}day
+  notify: Riavvia journald

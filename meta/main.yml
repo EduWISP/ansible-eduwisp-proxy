@@ -1,0 +1,12 @@
+---
+galaxy_info:
+  role_name: eduwisp_proxy
+  namespace: eduwisp
+  author: Michele Salerno e i contributori di EduWISP
+  description: Reverse proxy TLS passante per i server EduWISP dietro un solo indirizzo IP pubblico
+  license: AGPL-3.0-or-later
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

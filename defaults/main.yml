@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+# Siti pubblicati (OBBLIGATORIO): a ogni server vanno i nomi indicati. Il server deve accettare
+# il protocollo PROXY su quella porta (ansible-eduwisp: eduwisp_proxy_addresses).
+# - { name: scuola, address: 10.0.0.19, port: 8443, domains: [demo.example.org] }
+# - { name: famiglia, address: 10.0.0.21, port: 8443, domains: [famiglia.example.org] }
+eduwisp_rp_sites: []
+
+# Connessioni contemporanee per indirizzo: alto, perché una scuola intera esce da un solo IP.
+eduwisp_rp_conn_per_ip: 1000
+eduwisp_rp_connect_timeout: 5s
+# Le app fanno richieste brevi; gli APK caricati o scaricati tengono viva la connessione.
+eduwisp_rp_timeout: 5m
+
+# SSH: solo dalle reti di amministrazione (OBBLIGATORIO), mai da Internet.
+eduwisp_rp_ssh_port: 22
+eduwisp_rp_admin_networks: []
+eduwisp_rp_fail2ban_ignoreip: []
+
+# Avvisi via email con Monit; senza password (dal vault) restano spenti.
+eduwisp_rp_alert_email: ""
+eduwisp_rp_smtp_host: ""
+eduwisp_rp_smtp_port: 587
+eduwisp_rp_smtp_user: ""
+eduwisp_rp_smtp_password: ""
+eduwisp_rp_smtp_from: "{{ eduwisp_rp_smtp_user }}"
+
+eduwisp_rp_log_retention_days: 30
+
+# Solo parametri di rete: in un container quelli del kernel spettano all'host Proxmox.
+eduwisp_rp_sysctl:
+  # Per primo: quando cambia, il kernel riporta altri valori al predefinito.
+  net.ipv4.ip_forward: 0
+  net.ipv4.tcp_syncookies: 1
+  net.ipv4.conf.all.accept_redirects: 0
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.secure_redirects: 0
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.default.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv4.icmp_echo_ignore_broadcasts: 1
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.default.accept_redirects: 0
+  net.ipv6.conf.all.accept_source_route: 0
