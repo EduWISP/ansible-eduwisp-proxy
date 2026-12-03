@@ -1,0 +1,41 @@
+---
+- name: Tang
+  ansible.builtin.apt:
+    name: tang
+    state: present
+
+- name: Cartella per la porta di Tang
+  ansible.builtin.file:
+    path: /etc/systemd/system/tangd.socket.d
+    state: directory
+    mode: "0755"
+
+- name: Tang sulla sua porta (la 80 è del proxy)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/tangd.socket.d/eduwisp.conf
+    mode: "0644"
+    content: |
+      # Gestito da Ansible (ansible-eduwisp-proxy)
+      [Socket]
+      ListenStream=
+      ListenStream={{ eduwisp_rp_tang_port }}
+  register: eduwisp_rp_tang_socket
+
+- name: Tang attivo
+  ansible.builtin.systemd_service:
+    name: tangd.socket
+    enabled: true
+    state: "{{ 'restarted' if eduwisp_rp_tang_socket.changed else 'started' }}"
+    daemon_reload: true
+
+- name: Chiavi di Tang presenti
+  ansible.builtin.command: tang-show-keys {{ eduwisp_rp_tang_port }}
+  register: eduwisp_rp_tang_chiavi
+  changed_when: false
+  retries: 5
+  delay: 2
+  until: eduwisp_rp_tang_chiavi.rc == 0
+
+- name: Impronta di Tang (da confrontare con quella dei server)
+  ansible.builtin.debug:
+    msg: "Tang sulla porta {{ eduwisp_rp_tang_port }}, impronta {{ eduwisp_rp_tang_chiavi.stdout }}"

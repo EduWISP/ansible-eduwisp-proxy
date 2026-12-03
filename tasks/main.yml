@@ -15,4 +15,6 @@
 - ansible.builtin.import_tasks: ssh.yml
 - ansible.builtin.import_tasks: firewall.yml
 - ansible.builtin.import_tasks: nginx.yml
+- ansible.builtin.import_tasks: tang.yml
+  when: eduwisp_rp_tang_port | int > 0
 - ansible.builtin.import_tasks: monitoring.yml
