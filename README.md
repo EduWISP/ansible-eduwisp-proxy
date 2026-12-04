@@ -20,7 +20,7 @@ Ruolo Ansible per un container o una VM con **Debian 13** che pubblica più serv
 | Porta 80 | Solo rinvio a HTTPS |
 | Registri | Nessun registro degli accessi: IP e orari direbbero dove sono i figli (ADR-0024) |
 | Firewall | 80 e 443 da tutti; SSH solo dalle reti di amministrazione; nessun instradamento verso la rete interna |
-| Sblocco dei dischi | Facoltativo (`eduwisp_rp_tang_port`): servizio [Tang](https://github.com/latchset/tang) per avviare da soli i server con il disco cifrato, solo dalle reti di amministrazione |
+| Sblocco dei dischi | Mai sul proxy, che è esposto a Internet. Se una versione precedente aveva installato Tang, il ruolo lo toglie con le sue chiavi |
 | Altro | SSH solo con chiavi, fail2ban, aggiornamenti di sicurezza automatici, Monit con avvisi facoltativi |
 
 **Il server di backup non va mai messo tra i siti:** resta solo sulla rete interna.

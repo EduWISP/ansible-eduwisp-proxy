@@ -26,15 +26,6 @@ table inet filter {
 {% endif %}
 
     tcp dport { 80, 443 } accept
-{% if eduwisp_rp_tang_port | int > 0 %}
-    # Sblocco dei dischi (Tang): solo dalle reti di amministrazione
-{% if v4 %}
-    ip saddr { {{ v4 | join(', ') }} } tcp dport {{ eduwisp_rp_tang_port }} accept
-{% endif %}
-{% if v6 %}
-    ip6 saddr { {{ v6 | join(', ') }} } tcp dport {{ eduwisp_rp_tang_port }} accept
-{% endif %}
-{% endif %}
   }
 
   # Il proxy non instrada: dalla rete pubblica non si arriva a quella interna.

@@ -13,10 +13,6 @@ eduwisp_rp_connect_timeout: 5s
 # Le app fanno richieste brevi; gli APK caricati o scaricati tengono viva la connessione.
 eduwisp_rp_timeout: 5m
 
-# Servizio Tang per lo sblocco del disco dei server dalla rete interna (0 = spento).
-# Raggiungibile solo dalle reti di amministrazione. Le sue chiavi stanno in /var/lib/tang.
-eduwisp_rp_tang_port: 0
-
 # SSH: solo dalle reti di amministrazione (OBBLIGATORIO), mai da Internet.
 eduwisp_rp_ssh_port: 22
 eduwisp_rp_admin_networks: []

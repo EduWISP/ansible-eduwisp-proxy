@@ -12,7 +12,7 @@ set alert {{ eduwisp_rp_alert_email }} not on { instance, action }
 set httpd unixsocket /run/monit.sock uid root gid root permission 0600
     allow localhost
 
-{% for servizio in ['ssh', 'nginx', 'nftables', 'fail2ban'] + (['tangd.socket'] if eduwisp_rp_tang_port | int > 0 else []) %}
+{% for servizio in ['ssh', 'nginx', 'nftables', 'fail2ban'] %}
 check program servizio-{{ servizio }} with path "/usr/bin/systemctl is-active --quiet {{ servizio }}"
     if status != 0 for 2 cycles then alert
 {% endfor %}

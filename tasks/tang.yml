@@ -1,45 +1,24 @@
 ---
-- name: Tang
+# Il proxy è esposto a Internet: non tiene chiavi per aprire i dischi di altri server.
+# Toglie Tang dove una versione precedente del ruolo l'aveva installato.
+- name: Tang tolto, con le sue chiavi
   ansible.builtin.apt:
     name: tang
-    state: present
+    state: absent
+    purge: true
 
-- name: systemd vede le unità appena installate
-  ansible.builtin.systemd_service:
-    daemon_reload: true
-
-- name: Cartella per la porta di Tang
+- name: Porta di Tang tolta
   ansible.builtin.file:
     path: /etc/systemd/system/tangd.socket.d
-    state: directory
-    mode: "0755"
+    state: absent
+  register: eduwisp_rp_tang_dropin
 
-- name: Tang sulla sua porta (la 80 è del proxy)
-  ansible.builtin.copy:
-    dest: /etc/systemd/system/tangd.socket.d/eduwisp.conf
-    mode: "0644"
-    content: |
-      # Gestito da Ansible (ansible-eduwisp-proxy)
-      [Socket]
-      ListenStream=
-      ListenStream={{ eduwisp_rp_tang_port }}
-  register: eduwisp_rp_tang_socket
+- name: Chiavi di Tang cancellate
+  ansible.builtin.file:
+    path: /var/lib/tang
+    state: absent
 
-- name: Tang attivo
+- name: systemd senza le unità di Tang
   ansible.builtin.systemd_service:
-    name: tangd.socket
-    enabled: true
-    state: "{{ 'restarted' if eduwisp_rp_tang_socket.changed else 'started' }}"
     daemon_reload: true
-
-- name: Chiavi di Tang presenti
-  ansible.builtin.command: tang-show-keys {{ eduwisp_rp_tang_port }}
-  register: eduwisp_rp_tang_chiavi
-  changed_when: false
-  retries: 5
-  delay: 2
-  until: eduwisp_rp_tang_chiavi.rc == 0
-
-- name: Impronta di Tang (da confrontare con quella dei server)
-  ansible.builtin.debug:
-    msg: "Tang sulla porta {{ eduwisp_rp_tang_port }}, impronta {{ eduwisp_rp_tang_chiavi.stdout }}"
+  when: eduwisp_rp_tang_dropin.changed
