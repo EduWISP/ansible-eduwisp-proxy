@@ -43,3 +43,13 @@ eduwisp_rp_sysctl:
   net.ipv6.conf.all.accept_redirects: 0
   net.ipv6.conf.default.accept_redirects: 0
   net.ipv6.conf.all.accept_source_route: 0
+
+# CrowdSec: bouncer al bordo (ADR-0025; test di penetrazione del 2026-12-10). Il proxy è
+# stream/SNI, quindi è qui — dove l'IP sorgente è quello reale del client — che il blocco
+# nftables è efficace. Il RILEVAMENTO avviene sugli app server, che mandano le decisioni
+# alla LAPI centrale; questo bouncer le tira e blocca. Opzionale e spento di default.
+eduwisp_rp_crowdsec_enabled: false
+eduwisp_rp_crowdsec_repo_suite: bookworm   # vedi nota nel ruolo ansible-eduwisp
+eduwisp_crowdsec_repo_suite: "{{ eduwisp_rp_crowdsec_repo_suite }}"
+eduwisp_rp_crowdsec_lapi_url: ""        # es. http://10.0.0.19:8080
+eduwisp_rp_crowdsec_bouncer_key: ""     # dal vault; deve coincidere con quella registrata sulla LAPI

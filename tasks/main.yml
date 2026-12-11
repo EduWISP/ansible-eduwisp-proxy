@@ -17,3 +17,6 @@
 - ansible.builtin.import_tasks: nginx.yml
 - ansible.builtin.import_tasks: tang.yml
 - ansible.builtin.import_tasks: monitoring.yml
+- ansible.builtin.import_tasks: crowdsec.yml
+  tags: [crowdsec, security]
+  when: eduwisp_rp_crowdsec_enabled | default(false)
