@@ -1,0 +1,78 @@
+---
+# Bouncer CrowdSec al bordo (ADR-0025). Solo il bouncer nftables: il rilevamento sta sugli
+# app server, che inviano le decisioni alla LAPI centrale. Qui tiriamo quelle decisioni e
+# blocchiamo gli IP ostili prima di nginx. Spento di default; si attiva con
+# eduwisp_rp_crowdsec_enabled. La modalità simulazione/applicazione è decisa sulla LAPI.
+
+- name: Chiave del repository CrowdSec
+  ansible.builtin.get_url:
+    url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+    dest: /usr/share/keyrings/crowdsec.asc
+    mode: "0644"
+
+- name: Dipendenza per il repository deb822
+  ansible.builtin.apt:
+    name: python3-debian
+    state: present
+
+- name: Repository CrowdSec
+  ansible.builtin.deb822_repository:
+    name: crowdsec
+    types: [deb]
+    uris: "https://packagecloud.io/crowdsec/crowdsec/{{ ansible_distribution | lower }}"
+    suites: "{{ eduwisp_crowdsec_repo_suite | default('bookworm') }}"
+    components: [main]
+    signed_by: /usr/share/keyrings/crowdsec.asc
+  register: eduwisp_rp_crowdsec_repo
+
+- name: Aggiorna l'indice apt dopo aver aggiunto il repository
+  ansible.builtin.apt:
+    update_cache: true
+  when: eduwisp_rp_crowdsec_repo is changed
+
+- name: Bouncer nftables CrowdSec (senza agente)
+  ansible.builtin.apt:
+    name: crowdsec-firewall-bouncer-nftables
+    state: present
+
+- name: Configurazione del bouncer verso la LAPI centrale
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+    mode: "0600"
+    content: |
+      # Gestito da Ansible (EduWISP) — non modificare a mano
+      mode: nftables
+      pid_dir: /var/run/
+      update_frequency: 10s
+      log_mode: file
+      log_dir: /var/log/
+      log_level: info
+      log_compression: true
+      api_url: {{ eduwisp_rp_crowdsec_lapi_url }}
+      api_key: {{ eduwisp_rp_crowdsec_bouncer_key }}
+      insecure_skip_verify: false
+      disable_ipv6: false
+      deny_action: DROP
+      deny_log: true
+      nftables:
+        ipv4:
+          enabled: true
+          set-only: false
+          table: crowdsec
+          chain: crowdsec-chain
+        ipv6:
+          enabled: true
+          set-only: false
+          table: crowdsec6
+          chain: crowdsec6-chain
+      nftables_hooks:
+        - input
+        - forward
+  no_log: true
+  notify: Riavvia crowdsec-firewall-bouncer
+
+- name: Bouncer attivo all'avvio
+  ansible.builtin.systemd_service:
+    name: crowdsec-firewall-bouncer
+    enabled: true
+    state: started
