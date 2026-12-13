@@ -14,8 +14,9 @@
       changed_when: false
 
     - name: Root può ancora entrare dall'indirizzo di Ansible (niente chiusure fuori)
+      # In primo avvio (connessione locale) non c'è una sessione SSH: si verifica da 127.0.0.1.
       ansible.builtin.command: >-
-        /usr/sbin/sshd -T -C user=root,host=ansible,addr={{ ansible_env.SSH_CLIENT.split()[0] }}
+        /usr/sbin/sshd -T -C user=root,host=ansible,addr={{ ((ansible_env.SSH_CLIENT | default('')).split() or ['127.0.0.1'])[0] }}
       register: eduwisp_rp_sshd_root
       changed_when: false
       # sshd -T scrive "without-password", sinonimo di prohibit-password.
