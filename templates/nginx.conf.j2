@@ -15,21 +15,9 @@ events {
 stream {
     access_log off;
 
-    map $ssl_preread_server_name $eduwisp_sito {
-{% for s in eduwisp_rp_sites %}
-{% for d in s.domains %}
-        {{ d }} {{ s.name }};
-{% endfor %}
-{% endfor %}
-        # Nome sconosciuto o assente: la connessione si chiude.
-        default "";
-    }
-
-{% for s in eduwisp_rp_sites %}
-    upstream {{ s.name }} {
-        server {{ s.address }}:{{ s.port | default(8443) }};
-    }
-{% endfor %}
+    # Mappa SNI e upstream: fonte unica /etc/eduwisp-proxy/sites.json,
+    # generati da eduwisp-proxy-gen (Ansible all'installazione, pannello a runtime).
+    include /etc/nginx/eduwisp-proxy/stream-sites.conf;
 
     limit_conn_zone $binary_remote_addr zone=per_ip:10m;
 
@@ -56,10 +44,6 @@ http {
         listen [::]:80 default_server;
         return 444;
     }
-    server {
-        listen 80;
-        listen [::]:80;
-        server_name {{ eduwisp_rp_sites | map(attribute='domains') | flatten | join(' ') }};
-        return 301 https://$host$request_uri;
-    }
+    # Redirect 80->443 con i domini dei siti (stesso generatore).
+    include /etc/nginx/eduwisp-proxy/http-sites.conf;
 }

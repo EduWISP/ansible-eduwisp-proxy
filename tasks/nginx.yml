@@ -1,4 +1,38 @@
 ---
+- name: Cartella della fonte dei siti (fonte unica per Ansible e pannello)
+  ansible.builtin.file:
+    path: /etc/eduwisp-proxy
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Generatore della configurazione dei siti (lo usa anche il pannello)
+  ansible.builtin.copy:
+    src: eduwisp-proxy-gen.py
+    dest: /usr/lib/eduwisp-proxy/gen.py
+    mode: "0755"
+
+- name: Fonte unica dei siti del proxy
+  ansible.builtin.copy:
+    content: "{{ eduwisp_rp_sites | to_nice_json }}\n"
+    dest: /etc/eduwisp-proxy/sites.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Ricarica nginx
+
+- name: Cartella degli spezzoni nginx generati
+  ansible.builtin.file:
+    path: /etc/nginx/eduwisp-proxy
+    state: directory
+    mode: "0755"
+
+- name: Genera gli spezzoni nginx dalla fonte (prima della validazione di nginx.conf)
+  ansible.builtin.command:
+    cmd: /usr/bin/python3 -I /usr/lib/eduwisp-proxy/gen.py
+  changed_when: false
+
 - name: Configurazione di nginx (smistamento per nome, senza decifrare)
   ansible.builtin.template:
     src: nginx.conf.j2
