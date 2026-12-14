@@ -18,6 +18,10 @@ eduwisp_rp_ssh_port: 22
 eduwisp_rp_admin_networks: []
 eduwisp_rp_fail2ban_ignoreip: []
 
+# Porte raggiungibili solo dalle reti di amministrazione (mai da Internet): il
+# pannello web di gestione (9443). Il first-boot della ISO imposta [9443].
+eduwisp_rp_admin_only_ports: []
+
 # Avvisi via email con Monit; senza password (dal vault) restano spenti.
 eduwisp_rp_alert_email: ""
 eduwisp_rp_smtp_host: ""

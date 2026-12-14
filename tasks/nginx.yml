@@ -7,6 +7,14 @@
     group: root
     mode: "0755"
 
+- name: Cartella del generatore (lo usa anche il worker del pannello)
+  ansible.builtin.file:
+    path: /usr/lib/eduwisp-proxy
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Generatore della configurazione dei siti (lo usa anche il pannello)
   ansible.builtin.copy:
     src: eduwisp-proxy-gen.py

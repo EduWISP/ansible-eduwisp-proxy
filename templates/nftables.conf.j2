@@ -26,6 +26,13 @@ table inet filter {
 {% endif %}
 
     tcp dport { 80, 443 } accept
+
+    # Pannello di gestione e altre porte riservate: solo dalle reti di amministrazione.
+{% if eduwisp_rp_admin_only_ports %}
+{% for rete in eduwisp_rp_admin_networks %}
+    {{ 'ip6' if ':' in rete else 'ip' }} saddr {{ rete }} tcp dport { {{ eduwisp_rp_admin_only_ports | join(', ') }} } accept
+{% endfor %}
+{% endif %}
   }
 
   # Il proxy non instrada: dalla rete pubblica non si arriva a quella interna.

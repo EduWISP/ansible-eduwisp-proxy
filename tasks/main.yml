@@ -7,6 +7,7 @@
       - eduwisp_rp_sites | length > 0
       - eduwisp_rp_admin_networks | length > 0
       - (eduwisp_rp_sites | map(attribute='domains') | flatten | length) == (eduwisp_rp_sites | map(attribute='domains') | flatten | unique | length)
+      - eduwisp_rp_admin_only_ports | map('int') | reject('in', [22, 80, 443, eduwisp_rp_ssh_port | int]) | list | length == eduwisp_rp_admin_only_ports | length
     fail_msg: >-
       Imposta eduwisp_rp_sites (ogni nome in un solo sito) ed eduwisp_rp_admin_networks.
     quiet: true
