@@ -1,8 +1,9 @@
 ---
-# Bouncer CrowdSec al bordo (ADR-0025). Solo il bouncer nftables: il rilevamento sta sugli
-# app server, che inviano le decisioni alla LAPI centrale. Qui tiriamo quelle decisioni e
-# blocchiamo gli IP ostili prima di nginx. Spento di default; si attiva con
-# eduwisp_rp_crowdsec_enabled. La modalità simulazione/applicazione è decisa sulla LAPI.
+# Bouncer CrowdSec al bordo (ADR-0025, ADR-0037). Solo i bouncer nftables: il rilevamento sta
+# sugli app server, ciascuno con la propria LAPI locale in enforce. Qui, per ogni LAPI, un
+# bouncer tira le decisioni e blocca gli IP ostili prima di nginx; il blocco al bordo è l'unione
+# delle decisioni di tutti gli app server. Spento di default; si attiva con
+# eduwisp_rp_crowdsec_enabled. La modalità simulazione/applicazione è decisa su ciascuna LAPI.
 
 - name: Chiave del repository CrowdSec
   ansible.builtin.get_url:
@@ -35,41 +36,46 @@
     name: crowdsec-firewall-bouncer-nftables
     state: present
 
-- name: Il bouncer è configurato solo se LAPI e chiave sono note
+# Un bouncer per ogni LAPI (ADR-0037): ogni istanza ha la sua configurazione e la sua tabella
+# nftables, così il blocco al bordo è l'unione delle decisioni di tutti gli app server.
+- name: LAPI da cui prende le decisioni il bouncer (elenco, o le vecchie variabili singole)
   ansible.builtin.set_fact:
-    eduwisp_rp_crowdsec_pronto: "{{ (eduwisp_rp_crowdsec_lapi_url | default('') | length > 0)
-                                    and (eduwisp_rp_crowdsec_bouncer_key | default('') | length > 0) }}"
+    eduwisp_rp_crowdsec_lapis_eff: >-
+      {{ eduwisp_rp_crowdsec_lapis
+         if (eduwisp_rp_crowdsec_lapis | length > 0)
+         else ([{'name': 'default',
+                 'url': eduwisp_rp_crowdsec_lapi_url | default(''),
+                 'bouncer_key': eduwisp_rp_crowdsec_bouncer_key | default('')}]
+               if (eduwisp_rp_crowdsec_lapi_url | default('') | length > 0
+                   and eduwisp_rp_crowdsec_bouncer_key | default('') | length > 0)
+               else []) }}
 
-- name: Avviso se il bouncer non è ancora collegato a una LAPI
-  ansible.builtin.debug:
-    msg: >-
-      Bouncer CrowdSec installato ma non attivo: manca l'indirizzo della LAPI o la chiave.
-      Impostali (eduwisp_rp_crowdsec_lapi_url / _bouncer_key, o dal pannello) per attivare il blocco al bordo.
-  when: not eduwisp_rp_crowdsec_pronto
-
-- name: Bouncer fermo e disabilitato finché non è configurato
+- name: Il servizio predefinito del pacchetto resta spento (al suo posto una istanza per LAPI)
   ansible.builtin.systemd_service:
-    name: crowdsec-firewall-bouncer
+    name: crowdsec-firewall-bouncer.service
     enabled: false
     state: stopped
-  when: not eduwisp_rp_crowdsec_pronto
+  failed_when: false
 
-- name: Configurazione del bouncer verso la LAPI centrale
-  when: eduwisp_rp_crowdsec_pronto
+- name: Avviso se nessuna LAPI è configurata
+  ansible.builtin.debug:
+    msg: >-
+      Bouncer CrowdSec installato ma fermo: nessuna LAPI configurata. Popola
+      eduwisp_rp_crowdsec_lapis (name, url, bouncer_key) per attivare il blocco al bordo.
+  when: eduwisp_rp_crowdsec_lapis_eff | length == 0
+
+- name: Configurazione di un bouncer per ogni LAPI
   ansible.builtin.copy:
-    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
+    dest: "/etc/crowdsec/bouncers/eduwisp-{{ item.name }}.yaml"
     mode: "0600"
     content: |
-      # Gestito da Ansible (EduWISP) — non modificare a mano
+      # Gestito da Ansible (EduWISP) — non modificare a mano. LAPI: {{ item.name }}
       mode: nftables
-      pid_dir: /var/run/
       update_frequency: 10s
-      log_mode: file
-      log_dir: /var/log/
+      log_mode: stdout
       log_level: info
-      log_compression: true
-      api_url: {{ eduwisp_rp_crowdsec_lapi_url }}
-      api_key: {{ eduwisp_rp_crowdsec_bouncer_key }}
+      api_url: {{ item.url }}
+      api_key: {{ item.bouncer_key }}
       insecure_skip_verify: false
       disable_ipv6: false
       deny_action: DROP
@@ -78,22 +84,93 @@
         ipv4:
           enabled: true
           set-only: false
-          table: crowdsec
+          table: "crowdsec-{{ item.name }}"
           chain: crowdsec-chain
         ipv6:
           enabled: true
           set-only: false
-          table: crowdsec6
+          table: "crowdsec6-{{ item.name }}"
           chain: crowdsec6-chain
       nftables_hooks:
         - input
         - forward
+  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
+  loop_control:
+    label: "{{ item.name }}"
   no_log: true
-  notify: Riavvia crowdsec-firewall-bouncer
+  notify: Riavvia i bouncer CrowdSec EduWISP
 
-- name: Bouncer attivo all'avvio
-  when: eduwisp_rp_crowdsec_pronto
+- name: Unità systemd di un bouncer per ogni LAPI
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/crowdsec-firewall-bouncer-eduwisp-{{ item.name }}.service"
+    mode: "0644"
+    content: |
+      # Gestito da Ansible (EduWISP) — non modificare a mano
+      [Unit]
+      Description=CrowdSec firewall bouncer EduWISP ({{ item.name }})
+      After=network-online.target nss-lookup.target
+      Wants=network-online.target
+
+      [Service]
+      Type=notify
+      ExecStartPre=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item.name }}.yaml -t
+      ExecStart=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item.name }}.yaml
+      Restart=always
+      RestartSec=10
+      LimitNOFILE=65536
+      KillMode=mixed
+
+      [Install]
+      WantedBy=multi-user.target
+  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: eduwisp_rp_crowdsec_units
+  notify: Riavvia i bouncer CrowdSec EduWISP
+
+- name: Ricarica systemd se le unità sono cambiate
   ansible.builtin.systemd_service:
-    name: crowdsec-firewall-bouncer
+    daemon_reload: true
+  when: eduwisp_rp_crowdsec_units is changed
+
+- name: Ogni bouncer attivo all'avvio
+  ansible.builtin.systemd_service:
+    name: "crowdsec-firewall-bouncer-eduwisp-{{ item.name }}.service"
     enabled: true
     state: started
+  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Pulizia: se una LAPI viene tolta dall'elenco, il suo bouncer non deve restare a bloccare
+# con decisioni vecchie.
+- name: Bouncer EduWISP configurati in precedenza
+  ansible.builtin.find:
+    paths: /etc/crowdsec/bouncers
+    patterns: "eduwisp-*.yaml"
+  register: eduwisp_rp_crowdsec_presenti
+
+- name: Ferma e disabilita i bouncer non più in elenco
+  ansible.builtin.systemd_service:
+    name: "crowdsec-firewall-bouncer-eduwisp-{{ item.path | basename | regex_replace('^eduwisp-(.*)\\.yaml$', '\\1') }}.service"
+    enabled: false
+    state: stopped
+  failed_when: false
+  loop: "{{ eduwisp_rp_crowdsec_presenti.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename | regex_replace('^eduwisp-(.*)\\.yaml$', '\\1'))
+        not in (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list)
+
+- name: Rimuovi configurazione e unità dei bouncer non più in elenco
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ orfani | map('regex_replace', '^(.*)$', '/etc/crowdsec/bouncers/eduwisp-\\1.yaml') | list
+            + orfani | map('regex_replace', '^(.*)$',
+              '/etc/systemd/system/crowdsec-firewall-bouncer-eduwisp-\\1.service') | list }}"
+  vars:
+    presenti: "{{ eduwisp_rp_crowdsec_presenti.files
+                  | map(attribute='path') | map('basename')
+                  | map('regex_replace', '^eduwisp-(.*)\\.yaml$', '\\1') | list }}"
+    orfani: "{{ presenti | difference(eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list) }}"
