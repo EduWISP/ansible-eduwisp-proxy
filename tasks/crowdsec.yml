@@ -35,7 +35,27 @@
     name: crowdsec-firewall-bouncer-nftables
     state: present
 
+- name: Il bouncer è configurato solo se LAPI e chiave sono note
+  ansible.builtin.set_fact:
+    eduwisp_rp_crowdsec_pronto: "{{ (eduwisp_rp_crowdsec_lapi_url | default('') | length > 0)
+                                    and (eduwisp_rp_crowdsec_bouncer_key | default('') | length > 0) }}"
+
+- name: Avviso se il bouncer non è ancora collegato a una LAPI
+  ansible.builtin.debug:
+    msg: >-
+      Bouncer CrowdSec installato ma non attivo: manca l'indirizzo della LAPI o la chiave.
+      Impostali (eduwisp_rp_crowdsec_lapi_url / _bouncer_key, o dal pannello) per attivare il blocco al bordo.
+  when: not eduwisp_rp_crowdsec_pronto
+
+- name: Bouncer fermo e disabilitato finché non è configurato
+  ansible.builtin.systemd_service:
+    name: crowdsec-firewall-bouncer
+    enabled: false
+    state: stopped
+  when: not eduwisp_rp_crowdsec_pronto
+
 - name: Configurazione del bouncer verso la LAPI centrale
+  when: eduwisp_rp_crowdsec_pronto
   ansible.builtin.copy:
     dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
     mode: "0600"
@@ -72,6 +92,7 @@
   notify: Riavvia crowdsec-firewall-bouncer
 
 - name: Bouncer attivo all'avvio
+  when: eduwisp_rp_crowdsec_pronto
   ansible.builtin.systemd_service:
     name: crowdsec-firewall-bouncer
     enabled: true
