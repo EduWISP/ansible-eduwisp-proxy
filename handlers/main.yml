@@ -29,3 +29,8 @@
     name: crowdsec-firewall-bouncer
     state: restarted
   when: eduwisp_rp_crowdsec_enabled | default(false)
+  # Il bouncer di bordo dipende da una LAPI CrowdSec raggiungibile con una chiave valida:
+  # finché non è configurata (vedi il modello multi-LAPI), l'avvio può fallire. Non deve
+  # interrompere il first-boot — il proxy resta protetto da nftables e fail2ban. Come nel
+  # ruolo ansible-eduwisp (handlers/main.yml): riavvio non fatale.
+  failed_when: false
