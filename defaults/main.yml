@@ -57,3 +57,8 @@ eduwisp_rp_crowdsec_repo_suite: bookworm   # vedi nota nel ruolo ansible-eduwisp
 eduwisp_crowdsec_repo_suite: "{{ eduwisp_rp_crowdsec_repo_suite }}"
 eduwisp_rp_crowdsec_lapi_url: ""        # es. http://10.0.0.19:8080
 eduwisp_rp_crowdsec_bouncer_key: ""     # dal vault; deve coincidere con quella registrata sulla LAPI
+# Più LAPI: il bouncer di bordo applica le decisioni di tutti gli app server (ADR-0037).
+# Ogni voce: { name: "demo", url: "http://10.27.22.27:8080", bouncer_key: "<dal vault>" }.
+# Il nome deve essere [a-z0-9-]. Vuoto = bouncer fermo; se vuoto ma sono impostate le
+# variabili singole qui sopra, si usa quella sola LAPI (retrocompatibilità).
+eduwisp_rp_crowdsec_lapis: []

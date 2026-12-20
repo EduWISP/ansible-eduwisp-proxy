@@ -2,7 +2,10 @@
 # {{ ansible_managed }} — firewall del reverse proxy EduWISP
 {% set v4 = eduwisp_rp_admin_networks | reject('search', ':') | list %}
 {% set v6 = eduwisp_rp_admin_networks | select('search', ':') | list %}
-flush ruleset
+# Non «flush ruleset»: cancellerebbe anche le tabelle dei bouncer CrowdSec (crowdsec-*), che
+# resterebbero vuote fino al loro riavvio. Si ricrea solo la tabella di questo file.
+table inet filter
+delete table inet filter
 
 table inet filter {
   set ssh_limitati_v4 { type ipv4_addr; flags dynamic, timeout; timeout 1m; }

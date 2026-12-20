@@ -24,10 +24,12 @@
     name: monit
     state: reloaded
 
-- name: Riavvia crowdsec-firewall-bouncer
+- name: Riavvia i bouncer CrowdSec EduWISP
   ansible.builtin.systemd_service:
-    name: crowdsec-firewall-bouncer
+    name: "crowdsec-firewall-bouncer-eduwisp-{{ item }}.service"
     state: restarted
+    daemon_reload: true
+  loop: "{{ eduwisp_rp_crowdsec_nomi | default([]) }}"
   when: eduwisp_rp_crowdsec_enabled | default(false)
   # Il bouncer di bordo dipende da una LAPI CrowdSec raggiungibile con una chiave valida:
   # finché non è configurata (vedi il modello multi-LAPI), l'avvio può fallire. Non deve
