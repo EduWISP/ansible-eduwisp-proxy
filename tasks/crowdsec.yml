@@ -49,6 +49,18 @@
                if (eduwisp_rp_crowdsec_lapi_url | default('') | length > 0
                    and eduwisp_rp_crowdsec_bouncer_key | default('') | length > 0)
                else []) }}
+  no_log: true
+
+# Copia senza le chiavi, per i controlli e i cicli: se un task fallisce Ansible stampa
+# l'intera voce del ciclo, e la chiave del bouncer non deve mai finire in un registro.
+- name: Elenco delle LAPI senza chiavi
+  ansible.builtin.set_fact:
+    eduwisp_rp_crowdsec_controllo: >-
+      {% set out = [] %}{% for l in eduwisp_rp_crowdsec_lapis_eff %}{% set _ = out.append({
+        'name': l.name | default(''), 'url': l.url | default(''),
+        'ha_chiave': (l.bouncer_key | default('') | length > 0)}) %}{% endfor %}{{ out }}
+    eduwisp_rp_crowdsec_nomi: "{{ eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list }}"
+  no_log: true
 
 # Il nome finisce nel nome dell'unità systemd, del file e delle tabelle nftables: solo
 # caratteri sicuri, e ogni nome una volta sola (due bouncer sulla stessa tabella si
@@ -56,22 +68,21 @@
 - name: Ogni LAPI ha nome valido e unico, indirizzo e chiave
   ansible.builtin.assert:
     that:
-      - item.name is defined and item.name is match('^[a-z0-9][a-z0-9-]{0,30}$')
-      - item.url | default('') is match('^https?://')
-      - item.bouncer_key | default('') | length > 0
+      - item.name is match('^[a-z0-9][a-z0-9-]{0,30}$')
+      - item.url is match('^https?://')
+      - item.ha_chiave
     fail_msg: >-
-      Voce di eduwisp_rp_crowdsec_lapis non valida ({{ item.name | default('senza nome') }}):
+      Voce di eduwisp_rp_crowdsec_lapis non valida ({{ item.name or 'senza nome' }}):
       servono name ([a-z0-9-], al massimo 31 caratteri), url (http:// o https://) e bouncer_key.
     quiet: true
-  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
+  loop: "{{ eduwisp_rp_crowdsec_controllo }}"
   loop_control:
-    label: "{{ item.name | default('?') }}"
+    label: "{{ item.name or '?' }}"
 
 - name: I nomi delle LAPI sono tutti diversi
   ansible.builtin.assert:
     that:
-      - (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list | length)
-        == (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | unique | list | length)
+      - (eduwisp_rp_crowdsec_nomi | length) == (eduwisp_rp_crowdsec_nomi | unique | length)
     fail_msg: In eduwisp_rp_crowdsec_lapis ogni name deve comparire una volta sola.
     quiet: true
 
@@ -130,19 +141,19 @@
 
 - name: Unità systemd di un bouncer per ogni LAPI
   ansible.builtin.copy:
-    dest: "/etc/systemd/system/crowdsec-firewall-bouncer-eduwisp-{{ item.name }}.service"
+    dest: "/etc/systemd/system/crowdsec-firewall-bouncer-eduwisp-{{ item }}.service"
     mode: "0644"
     content: |
       # Gestito da Ansible (EduWISP) — non modificare a mano
       [Unit]
-      Description=CrowdSec firewall bouncer EduWISP ({{ item.name }})
+      Description=CrowdSec firewall bouncer EduWISP ({{ item }})
       After=network-online.target nss-lookup.target
       Wants=network-online.target
 
       [Service]
       Type=notify
-      ExecStartPre=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item.name }}.yaml -t
-      ExecStart=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item.name }}.yaml
+      ExecStartPre=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item }}.yaml -t
+      ExecStart=/usr/bin/crowdsec-firewall-bouncer -c /etc/crowdsec/bouncers/eduwisp-{{ item }}.yaml
       Restart=always
       RestartSec=10
       LimitNOFILE=65536
@@ -150,9 +161,7 @@
 
       [Install]
       WantedBy=multi-user.target
-  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
-  loop_control:
-    label: "{{ item.name }}"
+  loop: "{{ eduwisp_rp_crowdsec_nomi }}"
   register: eduwisp_rp_crowdsec_units
   notify: Riavvia i bouncer CrowdSec EduWISP
 
@@ -163,12 +172,12 @@
 
 - name: Ogni bouncer attivo all'avvio
   ansible.builtin.systemd_service:
-    name: "crowdsec-firewall-bouncer-eduwisp-{{ item.name }}.service"
+    name: "crowdsec-firewall-bouncer-eduwisp-{{ item }}.service"
     enabled: true
     state: started
-  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
-  loop_control:
-    label: "{{ item.name }}"
+  loop: "{{ eduwisp_rp_crowdsec_nomi }}"
+  # In prova a vuoto (--check) l'unità appena descritta non esiste ancora.
+  ignore_errors: "{{ ansible_check_mode }}"
 
 # Pulizia: se una LAPI viene tolta dall'elenco, il suo bouncer non deve restare a bloccare
 # con decisioni vecchie.
@@ -188,7 +197,7 @@
   loop_control:
     label: "{{ item.path | basename }}"
   when: (item.path | basename | regex_replace('^eduwisp-(.*)\\.yaml$', '\\1'))
-        not in (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list)
+        not in eduwisp_rp_crowdsec_nomi
 
 - name: Rimuovi configurazione e unità dei bouncer non più in elenco
   ansible.builtin.file:
@@ -201,4 +210,4 @@
     presenti: "{{ eduwisp_rp_crowdsec_presenti.files
                   | map(attribute='path') | map('basename')
                   | map('regex_replace', '^eduwisp-(.*)\\.yaml$', '\\1') | list }}"
-    orfani: "{{ presenti | difference(eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list) }}"
+    orfani: "{{ presenti | difference(eduwisp_rp_crowdsec_nomi) }}"
