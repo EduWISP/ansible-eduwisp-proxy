@@ -50,6 +50,31 @@
                    and eduwisp_rp_crowdsec_bouncer_key | default('') | length > 0)
                else []) }}
 
+# Il nome finisce nel nome dell'unità systemd, del file e delle tabelle nftables: solo
+# caratteri sicuri, e ogni nome una volta sola (due bouncer sulla stessa tabella si
+# cancellerebbero a vicenda le regole).
+- name: Ogni LAPI ha nome valido e unico, indirizzo e chiave
+  ansible.builtin.assert:
+    that:
+      - item.name is defined and item.name is match('^[a-z0-9][a-z0-9-]{0,30}$')
+      - item.url | default('') is match('^https?://')
+      - item.bouncer_key | default('') | length > 0
+    fail_msg: >-
+      Voce di eduwisp_rp_crowdsec_lapis non valida ({{ item.name | default('senza nome') }}):
+      servono name ([a-z0-9-], al massimo 31 caratteri), url (http:// o https://) e bouncer_key.
+    quiet: true
+  loop: "{{ eduwisp_rp_crowdsec_lapis_eff }}"
+  loop_control:
+    label: "{{ item.name | default('?') }}"
+
+- name: I nomi delle LAPI sono tutti diversi
+  ansible.builtin.assert:
+    that:
+      - (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | list | length)
+        == (eduwisp_rp_crowdsec_lapis_eff | map(attribute='name') | unique | list | length)
+    fail_msg: In eduwisp_rp_crowdsec_lapis ogni name deve comparire una volta sola.
+    quiet: true
+
 - name: Il servizio predefinito del pacchetto resta spento (al suo posto una istanza per LAPI)
   ansible.builtin.systemd_service:
     name: crowdsec-firewall-bouncer.service
@@ -74,6 +99,9 @@
       update_frequency: 10s
       log_mode: stdout
       log_level: info
+      # Le metriche Prometheus userebbero la stessa porta in ogni istanza: spente.
+      prometheus:
+        enabled: false
       api_url: {{ item.url }}
       api_key: {{ item.bouncer_key }}
       insecure_skip_verify: false
