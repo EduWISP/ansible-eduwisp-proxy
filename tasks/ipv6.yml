@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+---
+# IPv6 statico (facoltativo). Il DNS pubblico punta a un indirizzo preciso: quello automatico
+# dipende dalla scheda di rete e cambia quando si rifà la macchina.
+# Non si riavvia la rete da qui, per non perdere SSH: vale dal prossimo avvio.
+- name: IPv6 statico, controllo dei valori
+  ansible.builtin.assert:
+    that:
+      - eduwisp_rp_ipv6.interface is defined
+      - eduwisp_rp_ipv6.address is defined and '/' in eduwisp_rp_ipv6.address and ':' in eduwisp_rp_ipv6.address
+      - eduwisp_rp_ipv6.gateway is defined and ':' in eduwisp_rp_ipv6.gateway
+      - eduwisp_rp_ipv6.interface not in (eduwisp_rp_ipv6.no_autoconf | default([]))
+    fail_msg: "eduwisp_rp_ipv6 vuole interface, address (con il prefisso) e gateway."
+    quiet: true
+
+- name: IPv6 statico, configurazione di rete attuale
+  ansible.builtin.slurp:
+    src: /etc/network/interfaces
+  register: eduwisp_rp_interfaces
+
+# La ISO può averlo già scritto: in quel caso non si aggiunge un doppione.
+- name: IPv6 statico in /etc/network/interfaces
+  ansible.builtin.blockinfile:
+    path: /etc/network/interfaces
+    marker: "# {mark} IPv6 statico, gestito da Ansible (ansible-eduwisp-proxy)"
+    validate: ifquery -i %s --list --all
+    backup: true
+    block: |
+      iface {{ eduwisp_rp_ipv6.interface }} inet6 static
+          address {{ eduwisp_rp_ipv6.address }}
+          gateway {{ eduwisp_rp_ipv6.gateway }}
+          accept_ra 0
+          autoconf 0
+          privext 0
+      {% for scheda in eduwisp_rp_ipv6.no_autoconf | default([]) %}
+
+      iface {{ scheda }} inet6 manual
+          pre-up sysctl -qw net.ipv6.conf.{{ scheda }}.accept_ra=0 net.ipv6.conf.{{ scheda }}.autoconf=0
+      {% endfor %}
+  when: >-
+    '# BEGIN IPv6 statico, gestito da Ansible' in (eduwisp_rp_interfaces.content | b64decode)
+    or (eduwisp_rp_interfaces.content | b64decode) is not search('(?m)^\s*iface\s+' ~ (eduwisp_rp_ipv6.interface | regex_escape) ~ '\s+inet6\s+static')
+  register: eduwisp_rp_ipv6_scritto
+
+- name: IPv6 statico, promemoria
+  ansible.builtin.debug:
+    msg: "IPv6 statico scritto in /etc/network/interfaces: vale dal prossimo riavvio."
+  when: eduwisp_rp_ipv6_scritto is changed

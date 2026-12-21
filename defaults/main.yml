@@ -32,6 +32,12 @@ eduwisp_rp_smtp_from: "{{ eduwisp_rp_smtp_user }}"
 
 eduwisp_rp_log_retention_days: 30
 
+# IPv6 statico (facoltativo, solo con ifupdown): serve se il DNS pubblica un indirizzo IPv6.
+# interface = la scheda con la rotta di default; no_autoconf = le altre schede, che non devono
+# prendere indirizzi e rotte automatici. Vuoto = la rete non si tocca.
+# { interface: ens18, address: "2001:db8::30/64", gateway: "fe80::1", no_autoconf: [ens19] }
+eduwisp_rp_ipv6: {}
+
 # Solo parametri di rete: in un container quelli del kernel spettano all'host Proxmox.
 eduwisp_rp_sysctl:
   # Per primo: quando cambia, il kernel riporta altri valori al predefinito.
