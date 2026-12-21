@@ -13,6 +13,9 @@
     quiet: true
 
 - ansible.builtin.import_tasks: base.yml
+- ansible.builtin.import_tasks: ipv6.yml
+  tags: [ipv6]
+  when: eduwisp_rp_ipv6 | length > 0
 - ansible.builtin.import_tasks: ssh.yml
 - ansible.builtin.import_tasks: firewall.yml
 - ansible.builtin.import_tasks: nginx.yml
