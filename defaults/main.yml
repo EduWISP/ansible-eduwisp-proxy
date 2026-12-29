@@ -95,7 +95,7 @@ eduwisp_dashboard_indirizzo: ""
 # { aggiorna: "ssh-ed25519 AAAA… dashboard-aggiorna" }. Vuoto = nessuna azione dalla dashboard.
 eduwisp_dashboard_chiavi_azioni: {}
 # Azioni che hanno senso su questo tipo di server (copia di eduwisp-dashboard/agente/eduwisp-azione).
-eduwisp_dashboard_azioni_previste: [aggiorna, certificato, reinstalla]
+eduwisp_dashboard_azioni_previste: [aggiorna, certificato, reinstalla, gestione-proxy]
 
 # Irrobustimento per Lynis, come sui server applicativi (tasks/lynis.yml).
 eduwisp_rp_kernel_modules_disabled: [dccp, rds, sctp, tipc, firewire-core, firewire-ohci, firewire-sbp2]
