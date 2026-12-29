@@ -53,6 +53,24 @@ eduwisp_rp_sysctl:
   net.ipv6.conf.all.accept_redirects: 0
   net.ipv6.conf.default.accept_redirects: 0
   net.ipv6.conf.all.accept_source_route: 0
+  kernel.kptr_restrict: 2
+  kernel.dmesg_restrict: 1
+  kernel.unprivileged_bpf_disabled: 1
+  net.core.bpf_jit_harden: 2
+  kernel.yama.ptrace_scope: 1
+  kernel.kexec_load_disabled: 1
+  kernel.sysrq: 0
+  fs.protected_hardlinks: 1
+  fs.protected_symlinks: 1
+  fs.protected_fifos: 2
+  fs.protected_regular: 2
+  fs.suid_dumpable: 0
+  net.ipv4.conf.all.rp_filter: 1
+  net.ipv4.conf.default.rp_filter: 1
+  net.ipv4.conf.all.log_martians: 1
+  net.ipv4.conf.default.log_martians: 1
+  dev.tty.ldisc_autoload: 0
+  net.ipv4.icmp_ignore_bogus_error_responses: 1
 
 # CrowdSec: bouncer al bordo (ADR-0025; test di penetrazione del 2026-12-10). Il proxy è
 # stream/SNI, quindi è qui — dove l'IP sorgente è quello reale del client — che il blocco
@@ -78,3 +96,11 @@ eduwisp_dashboard_indirizzo: ""
 eduwisp_dashboard_chiavi_azioni: {}
 # Azioni che hanno senso su questo tipo di server (copia di eduwisp-dashboard/agente/eduwisp-azione).
 eduwisp_dashboard_azioni_previste: [aggiorna, certificato, reinstalla, gestione-proxy]
+eduwisp_dashboard_azioni_previste: [aggiorna, certificato, reinstalla]
+
+# Irrobustimento per Lynis, come sui server applicativi (tasks/lynis.yml).
+eduwisp_rp_kernel_modules_disabled: [dccp, rds, sctp, tipc, firewire-core, firewire-ohci, firewire-sbp2]
+eduwisp_rp_hardening_packages: [debsums, apt-show-versions, libpam-tmpdir, acct, sysstat, libpam-passwdqc, rkhunter]
+eduwisp_rp_legal_banner: >-
+  Accesso consentito solo alle persone autorizzate: gli accessi sono registrati e controllati.
+  Authorized access only: all access is monitored and logged.
