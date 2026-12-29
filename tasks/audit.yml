@@ -1,0 +1,19 @@
+---
+# Registro di audit del kernel (Lynis ACCT-9628), come su backup e server applicativi.
+- name: auditd e Lynis
+  ansible.builtin.apt:
+    name: [auditd, lynis]
+    state: present
+
+- name: Regole di audit
+  ansible.builtin.template:
+    src: audit-eduwisp.rules.j2
+    dest: /etc/audit/rules.d/50-eduwisp.rules
+    mode: "0640"
+  notify: Riavvia auditd
+
+- name: auditd attivo
+  ansible.builtin.systemd_service:
+    name: auditd
+    enabled: true
+    state: started

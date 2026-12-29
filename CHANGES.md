@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Irrobustimento come sui server applicativi (Lynis): moduli del kernel non usati spenti, parametri del kernel, pacchetti di controllo (debsums, rkhunter, acct, sysstat, passwdqc), password più costose, permessi di cron, avviso legale, SSH più stretto (MaxSessions 2, LogLevel VERBOSE), audit. / *Hardening aligned with the application servers.*
+
 - **La console diventa la «dashboard dei server»**, anche nei nomi tecnici: variabili `eduwisp_dashboard_*`, file `dashboard_agente.yml`, cartella degli agenti `/var/lib/eduwisp-dashboard`. / *The console becomes the server dashboard, technical names included.*
 
 - Console: tolte dai server tutte le chiavi della console che non sono quelle attuali, anche dopo una reinstallazione allo stesso indirizzo.

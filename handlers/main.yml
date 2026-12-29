@@ -36,3 +36,13 @@
   # interrompere il first-boot — il proxy resta protetto da nftables e fail2ban. Come nel
   # ruolo ansible-eduwisp (handlers/main.yml): riavvio non fatale.
   failed_when: false
+
+- name: Riavvia sysstat
+  ansible.builtin.systemd_service:
+    name: sysstat
+    state: restarted
+    enabled: true
+
+- name: Riavvia auditd
+  ansible.builtin.command: augenrules --load
+  changed_when: true
