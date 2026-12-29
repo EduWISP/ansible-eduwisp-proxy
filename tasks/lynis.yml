@@ -91,3 +91,50 @@
     executable: /bin/bash
   register: eduwisp_rp_purge_rc
   changed_when: "'tolti' in eduwisp_rp_purge_rc.stdout"
+
+# HRDN-7222: l'assemblatore (binutils, richiesto da rkhunter e Python) solo per root. Resta anche
+# dopo gli aggiornamenti dei pacchetti grazie a dpkg-statoverride.
+- name: Assemblatore usabile solo da root
+  ansible.builtin.shell: |
+    set -eu
+    f=/usr/bin/x86_64-linux-gnu-as
+    [ -e "$f" ] || exit 0
+    if dpkg-statoverride --list "$f" | grep -q '^root root 0750 '; then echo uguale; exit 0; fi
+    dpkg-statoverride --remove "$f" >/dev/null 2>&1 || true
+    dpkg-statoverride --update --add root root 0750 "$f"
+  register: eduwisp_as_root
+  changed_when: "'uguale' not in eduwisp_as_root.stdout"
+
+# AUTH-9328: file nuovi non leggibili da tutti. Qui nessun programma installato da root deve essere
+# letto da utenti di servizio (sui server applicativi invece sì: lì la maschera resta 022).
+- name: Maschera dei permessi 027 per le sessioni
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^UMASK\s'
+    line: "UMASK 027"
+
+# FINT-4350 / FINT-4402: integrità dei file con AIDE e impronte SHA-512, come sui server applicativi.
+- name: AIDE (integrità dei file)
+  when: eduwisp_rp_aide_enabled
+  block:
+    - name: Pacchetto AIDE
+      ansible.builtin.apt:
+        name: aide
+        state: present
+    - name: AIDE usa impronte SHA-512
+      ansible.builtin.lineinfile:
+        path: /etc/aide/aide.conf
+        regexp: '^Checksums\s*='
+        line: Checksums = sha512
+      register: eduwisp_rp_aide_hash
+    - name: Toglie il database di AIDE fatto con le impronte di prima
+      ansible.builtin.file:
+        path: /var/lib/aide/aide.db
+        state: absent
+      when: eduwisp_rp_aide_hash.changed
+    - name: Database iniziale di AIDE
+      ansible.builtin.command: aideinit -y -f
+      args:
+        creates: /var/lib/aide/aide.db
+      async: 1800
+      poll: 15

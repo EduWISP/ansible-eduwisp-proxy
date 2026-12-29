@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Irrobustimento (Lynis): assemblatore solo per root (HRDN-7222), maschera 027 (AUTH-9328), AIDE con impronte SHA-512 (FINT-4350/4402). Il driver delle chiavette USB resta attivo, come richiesto. / *Hardening for Lynis; USB storage stays enabled.*
+
 - Dashboard, scheda «Gestione»: agente `eduwisp-gestione` e chiavi `gestione-proxy` (proxy) e `gestione-certificato` (scuola e famiglia), legate al solo comando della loro funzione. / *Dashboard “Management” tab: new agent and keys.*
 - Irrobustimento come sui server applicativi (Lynis): moduli del kernel non usati spenti, parametri del kernel, pacchetti di controllo (debsums, rkhunter, acct, sysstat, passwdqc), password più costose, permessi di cron, avviso legale, SSH più stretto (MaxSessions 2, LogLevel VERBOSE), audit. / *Hardening aligned with the application servers.*
 

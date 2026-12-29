@@ -103,3 +103,5 @@ eduwisp_rp_hardening_packages: [debsums, apt-show-versions, libpam-tmpdir, acct,
 eduwisp_rp_legal_banner: >-
   Accesso consentito solo alle persone autorizzate: gli accessi sono registrati e controllati.
   Authorized access only: all access is monitored and logged.
+# Integrità dei file con AIDE (Lynis FINT-4350).
+eduwisp_rp_aide_enabled: true
