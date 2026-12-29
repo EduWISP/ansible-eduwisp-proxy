@@ -69,12 +69,12 @@ eduwisp_rp_crowdsec_bouncer_key: ""     # dal vault; deve coincidere con quella 
 # variabili singole qui sopra, si usa quella sola LAPI (retrocompatibilità).
 eduwisp_rp_crowdsec_lapis: []
 
-# Console dei server (ADR-0044): chiave pubblica «stato» della console e suo indirizzo nella
-# rete di amministrazione. Vuote = nessun accesso. Copia di eduwisp-console/agente/eduwisp-stato.
-eduwisp_console_chiave_stato: ""
-eduwisp_console_indirizzo: ""
-# Chiavi pubbliche delle azioni della console, una per azione (R5), per esempio
-# { aggiorna: "ssh-ed25519 AAAA… console-aggiorna" }. Vuoto = nessuna azione dalla console.
-eduwisp_console_chiavi_azioni: {}
-# Azioni che hanno senso su questo tipo di server (copia di eduwisp-console/agente/eduwisp-azione).
-eduwisp_console_azioni_previste: [aggiorna, certificato, reinstalla]
+# Dashboard dei server (ADR-0044): chiave pubblica «stato» della dashboard e suo indirizzo nella
+# rete di amministrazione. Vuote = nessun accesso. Copia di eduwisp-dashboard/agente/eduwisp-stato.
+eduwisp_dashboard_chiave_stato: ""
+eduwisp_dashboard_indirizzo: ""
+# Chiavi pubbliche delle azioni della dashboard, una per azione (R5), per esempio
+# { aggiorna: "ssh-ed25519 AAAA… dashboard-aggiorna" }. Vuoto = nessuna azione dalla dashboard.
+eduwisp_dashboard_chiavi_azioni: {}
+# Azioni che hanno senso su questo tipo di server (copia di eduwisp-dashboard/agente/eduwisp-azione).
+eduwisp_dashboard_azioni_previste: [aggiorna, certificato, reinstalla]
