@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Console: tolte dai server tutte le chiavi della console che non sono quelle attuali, anche dopo una reinstallazione allo stesso indirizzo.
+
 - Console (ADR-0044): quando la console cambia indirizzo, le sue vecchie chiavi vengono tolte dai server.
 
 - Console, passo 3: agente `eduwisp-reinstalla`, chiave pubblica dei rilasci e chiave «reinstalla». / *Console step 3.*
