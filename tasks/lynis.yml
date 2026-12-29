@@ -1,0 +1,93 @@
+---
+# Irrobustimento come sui server applicativi (ansible-eduwisp, tasks/hardening.yml), per Lynis.
+- name: Moduli del kernel non usati non si caricano
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/90-eduwisp-moduli.conf
+    mode: "0644"
+    content: |
+      # Gestito da ansible-eduwisp: le modifiche fatte a mano vengono sovrascritte.
+      {% for m in eduwisp_rp_kernel_modules_disabled %}
+      install {{ m }} /bin/false
+      blacklist {{ m }}
+      {% endfor %}
+
+- name: Pacchetti di controllo
+  ansible.builtin.apt:
+    name: "{{ eduwisp_rp_hardening_packages }}"
+    state: present
+
+- name: Statistiche di sistema attive
+  ansible.builtin.lineinfile:
+    path: /etc/default/sysstat
+    regexp: '^ENABLED='
+    line: 'ENABLED="true"'
+  when: "'sysstat' in eduwisp_rp_hardening_packages"
+  notify: Riavvia sysstat
+
+- name: Password più costose da indovinare
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: '^#?\s*{{ item.key }}\s'
+    line: "{{ item.key }} {{ item.value }}"
+  loop: "{{ {'YESCRYPT_COST_FACTOR': '8', 'SHA_CRYPT_MIN_ROUNDS': '65536', 'SHA_CRYPT_MAX_ROUNDS': '131072'} | dict2items }}"
+
+- name: Permessi più stretti su cron e configurazione SSH
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /etc/crontab, mode: "0600" }
+    - { path: /etc/ssh/sshd_config, mode: "0600" }
+    - { path: /etc/cron.d, mode: "0700" }
+    - { path: /etc/cron.hourly, mode: "0700" }
+    - { path: /etc/cron.daily, mode: "0700" }
+    - { path: /etc/cron.weekly, mode: "0700" }
+    - { path: /etc/cron.monthly, mode: "0700" }
+
+- name: Controllo settimanale dei pacchetti installati (debsums)
+  ansible.builtin.lineinfile:
+    path: /etc/default/debsums
+    regexp: '^CRON_CHECK='
+    line: CRON_CHECK=weekly
+  when: "'debsums' in eduwisp_rp_hardening_packages"
+
+- name: Ricerca di rootkit (rkhunter), senza falsi allarmi dopo gli aggiornamenti
+  ansible.builtin.lineinfile:
+    path: /etc/default/rkhunter
+    regexp: '^{{ item.key }}='
+    line: '{{ item.key }}="{{ item.value }}"'
+  loop: "{{ {'CRON_DAILY_RUN': 'true', 'CRON_DB_UPDATE': 'true', 'APT_AUTOGEN': 'true', 'REPORT_EMAIL': 'root'} | dict2items }}"
+  when: "'rkhunter' in eduwisp_rp_hardening_packages"
+
+- name: Base di riferimento di rkhunter
+  ansible.builtin.command: rkhunter --propupd --nocolors
+  args:
+    creates: /var/lib/rkhunter/db/rkhunter.dat
+  when: "'rkhunter' in eduwisp_rp_hardening_packages"
+
+- name: Configurazione locale di fail2ban (non viene sovrascritta dagli aggiornamenti)
+  ansible.builtin.copy:
+    dest: /etc/fail2ban/jail.local
+    mode: "0644"
+    force: false
+    content: |
+      # Le impostazioni di EduWISP sono in jail.d/eduwisp.local.
+      [DEFAULT]
+
+- name: Avviso legale all'accesso
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    line: "{{ eduwisp_rp_legal_banner }}"
+    create: true
+    mode: "0644"
+  loop: [/etc/issue, /etc/issue.net]
+
+- name: Toglie i file di configurazione dei pacchetti già rimossi
+  ansible.builtin.shell: |
+    set -o pipefail
+    pkgs=$(dpkg -l | awk '/^rc/ {print $2}')
+    if [ -n "$pkgs" ]; then dpkg --purge $pkgs >/dev/null; echo tolti; fi
+  args:
+    executable: /bin/bash
+  register: eduwisp_rp_purge_rc
+  changed_when: "'tolti' in eduwisp_rp_purge_rc.stdout"
