@@ -2,6 +2,7 @@
 
 ## Non rilasciato / Unreleased
 
+- Agente di stato per la console dei server (ADR-0044): `/usr/local/sbin/eduwisp-stato`, e, se impostate `eduwisp_console_chiave_stato` e `eduwisp_console_indirizzo`, la chiave della console in `authorized_keys` di root legata al solo comando di stato e al solo indirizzo della console. / *Console status agent with a forced-command key.*
 - Collezioni Ansible prese dai repository git ufficiali con la versione fissata, non più da Ansible Galaxy (che a volte non risponde). / *Collections from their git repositories, pinned.*
 
 - **IPv6 statico** facoltativo (`eduwisp_rp_ipv6`): scrive indirizzo e gateway in `/etc/network/interfaces` e toglie l'IPv6 automatico dalle altre schede. Non aggiunge doppioni se c'è già e non riavvia la rete (vale dal prossimo avvio). Di default la rete non si tocca. / *Optional static IPv6; never restarts the network.*
