@@ -68,3 +68,8 @@ eduwisp_rp_crowdsec_bouncer_key: ""     # dal vault; deve coincidere con quella 
 # Il nome deve essere [a-z0-9-]. Vuoto = bouncer fermo; se vuoto ma sono impostate le
 # variabili singole qui sopra, si usa quella sola LAPI (retrocompatibilità).
 eduwisp_rp_crowdsec_lapis: []
+
+# Console dei server (ADR-0044): chiave pubblica «stato» della console e suo indirizzo nella
+# rete di amministrazione. Vuote = nessun accesso. Copia di eduwisp-console/agente/eduwisp-stato.
+eduwisp_console_chiave_stato: ""
+eduwisp_console_indirizzo: ""
